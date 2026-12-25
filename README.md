@@ -28,4 +28,4 @@
 
 [Комплект для Mac з Apple Silicon](https://github.com/danbilet/zona-30/releases/latest) · [Налагодження та обслуговування](SERVICE.md) · [Скетч UNO Q](firmware/Zona30/Zona30.ino) · [Служба приймача](board/receiver.py)
 
-<sub>Неофіційна робота за мотивами S.T.A.L.K.E.R. 2. Сумісність із конкретним екземпляром Arduino UNO Q перевіряють під час першого запуску.</sub>
+<sub>Неофіційна робота за мотивами S.T.A.L.K.E.R. 2.</sub>
