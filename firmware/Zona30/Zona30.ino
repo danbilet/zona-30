@@ -13,8 +13,9 @@ volatile int incoming = 14;
 volatile int hardware = 0;
 volatile bool haltRequested = false;
 bool buttonsOK, stickOK, motionOK, linked;
-uint32_t viewSince = 0, holdStart = 0, lastLink = 0;
-int view = 0, previous = 0, saved = 0, leds = -1;
+uint32_t keySince = 0, greetingSince = 0, lastLink = 0;
+bool greeting = false;
+int previous = 0, saved = 0, leds = -1;
 const uint8_t digits[10][5] = {
   {7,5,5,5,7},{2,6,2,2,7},{7,1,7,4,7},{7,1,7,1,7},{5,5,7,1,1},
   {7,4,7,1,7},{7,4,7,5,7},{7,1,2,2,2},{7,5,7,5,7},{7,5,7,1,7}
@@ -43,21 +44,19 @@ void columns(int n,int top,int bottom) {
 void setLamps(int value) {
   if (buttonsOK && leds!=value) {keys.setLeds(value&1,value&2,value&4); leds=value;}
 }
-void mode(int next) {view=next;viewSince=millis();}
 void setup() {
   panel.begin();
   panel.setGrayscaleBits(8);
-  number(30);panel.draw(frame);
+  pixel(6,3);panel.draw(frame);
   Modulino.begin();
   buttonsOK=keys.begin();
   stickOK=stick.begin();
   Wire1.beginTransmission(0x6a);
   motionOK=(Wire1.endTransmission()==0) && motion.begin();
   hardware=(buttonsOK?1:0)|(stickOK?2:0)|(motionOK?4:0);
-  setLamps(7);
+  setLamps(0);
   linked=Bridge.begin() && Bridge.provide("zonaMeter",zonaMeter);
   lastLink=millis();
-  mode(5);
 }
 void loop() {
   uint32_t t=millis();
@@ -76,23 +75,23 @@ void loop() {
     stick.update();
     if(stick.isPressed()) pressed|=8;
   }
-  const int edge=pressed & ~previous;
-  previous=pressed;
+  // The live scale is the default. A short tap must not replace it.
   const bool chord=(pressed&5)==5;
-  if (chord) {
-    if(!holdStart) holdStart=t;
-    if(t-holdStart>=4000) haltRequested=true;
-  } else {
-    holdStart=0;
-    if(edge&1) mode(1);
-    if(edge&2) { saved=level<=13 ? level : 0; mode(2); }
-    if(edge&4) mode(3);
-    if(edge&8) mode(4);
+  if (pressed!=previous) {
+    keySince=t;
+    if (pressed==2) saved=level<=13 ? level : 0;
+    if (pressed==4 && !(previous&4)) {
+      greeting=true;
+      greetingSince=t;
+    }
+    if (chord) greeting=false;
+    previous=pressed;
   }
-  uint32_t age=millis()-viewSince;
-  if ((view==1 && age>=4000) || (view==2 && age>=10000) ||
-      (view==3 && age>=6500) || (view==4 && age>=3000) ||
-      (view==5 && age>=1450)) view=0;
+  const uint32_t held=t-keySince;
+  const uint32_t age=t-greetingSince;
+  if (age>=6500) greeting=false;
+  if (chord && held>=4000) haltRequested=true;
+  const int inspect=held>=400 ? pressed : 0;
   memset(frame,0,sizeof(frame));
   int lamps = (level>0 && level<=13) ? (level>=10 ? 7 : level>=6 ? 3 : 1) : 0;
   if(haltRequested || chord) {
@@ -100,33 +99,32 @@ void loop() {
     if(haltRequested) {
       for(int x=3;x<=9;x++){pixel(x,1);pixel(x,6);}
       for(int y=2;y<6;y++){pixel(3,y);pixel(9,y);}
-    } else columns(1+(t-holdStart)/320,3,4);
-  } else if(view==1) {
-    // Tilt test for four seconds. The marker is not a compass.
-    int x=6,y=3;
-    if(motionOK && motion.update()) {
-      x=constrain(6+(int)(motion.getX()*7),1,11);
-      y=constrain(3+(int)(motion.getY()*5),1,6);
-    }
-    pixel(x,y);pixel(x-1,y,90);pixel(x+1,y,90);pixel(x,y+1,90);pixel(x,y-1,90);
-    lamps=1;
-  } else if(view==3 || view==5) {
+    } else columns(1+held/320,3,4);
+  } else if(greeting) {
     if((age/1100)%2==0) number(30);else heart();
     lamps=(age/250)%2?7:0;
   } else if(level==14) {
     for(int k=0;k<7;k++){pixel(3+k,k);pixel(9-k,k);}
     lamps=0;
-  } else if(view==2) {
+  } else if(inspect==1 && motionOK) {
+    // Show tilt only while A is held.
+    int x=6,y=3;
+    if(motion.update()) {
+      x=constrain(6+(int)(motion.getX()*7),1,11);
+      y=constrain(3+(int)(motion.getY()*5),1,6);
+    }
+    pixel(x,y);pixel(x-1,y,90);pixel(x+1,y,90);pixel(x,y+1,90);pixel(x,y-1,90);
+    lamps=1;
+  } else if(inspect==2) {
     columns(saved,0,2);columns(level,5,7);lamps=2;
     if(!level) pixel((t/140)%13,6);
-  } else if(view==4) {
+  } else if(inspect==8) {
     number(level);
   } else if(level==0) {
     int pos=(t/120)%24;
     pixel(pos<=12?pos:24-pos,3);
   } else {
     columns(level,0,7);
-    if(level>10 && (t/350)%2) for(int x=0;x<level;x++) pixel(x,0,20);
   }
   panel.draw(frame);
   setLamps(lamps);

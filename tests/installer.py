@@ -16,7 +16,7 @@ case "$*" in
   *'mktemp -d'*) echo '/tmp/zona30.hLVhQs27';;
   *'sh ./prepare.sh'*) echo 'ZONA_INSTALLED';;
   *ZONA_ACTIVE*) echo ZONA_ACTIVE;;
-  *'/run/zona30/status'*) echo '1 7 11 244';;
+  *'/run/zona30/status'*) if [ "$MODE" = no_beacon ]; then echo '1 7 0 0'; else echo '1 7 11 244'; fi;;
   *'/opt/openocd/bin/openocd'*) if [ "$MODE" = fail ]; then exit 8;fi;;
 esac
 '''
@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix='zona 30 ') as d:
         for path in sorted(kit.rglob('*')):
             if path.is_file() and path.name!='SHA256SUMS':
                 f.write(hashlib.sha256(path.read_bytes()).hexdigest()+'  ./'+str(path.relative_to(kit))+'\n')
-    for mode in ('wrong','multi','fresh','repeat','fail','halt','disable'):
+    for mode in ('wrong','multi','fresh','repeat','no_beacon','fail','halt','disable'):
         trace=Path(d)/mode
         script={'halt':'HALT','disable':'DISABLE'}.get(mode,'START')+'.command'
         inp={'fresh':'\nTest-Only-30\nTest-Only-30\n\n','disable':'STOP\n'}.get(mode,'\n\n')
@@ -39,7 +39,10 @@ with tempfile.TemporaryDirectory(prefix='zona 30 ') as d:
         if mode in ('wrong','multi'):
             assert p.returncode and 'push' not in called and 'sudo' not in called
         elif mode=='fail':
-            assert p.returncode and 'ГОТОВО' not in p.stdout and 'openocd' in called,(p.stdout,p.stderr)
+            assert p.returncode and 'Приймач увімкнено' not in p.stdout and 'openocd' in called,(p.stdout,p.stderr)
+        elif mode=='no_beacon':
+            assert not p.returncode and 'Сигналу ще немає' in p.stdout
+            assert 'Є сигнал' not in p.stdout and 'ГОТОВО' not in p.stdout
         elif mode in ('halt','disable'):
             assert not p.returncode and 'sudo' in called and 'push' not in called
         else:

@@ -10,8 +10,8 @@ fail() {
 }
 verify() {
   if ! (cd "$kit" && shasum -c --quiet SHA256SUMS); then fail 'Файли комплекту пошкоджені. Розпакуй початковий ZIP.'; fi
-  "$adb" version >/dev/null
-  "$kit/remoteocd" version >/dev/null
+  "$adb" version >/dev/null || fail "Mac не запустив adb. Перевір дозвіл на запуск."
+  "$kit/remoteocd" version >/dev/null || fail "Mac не запустив remoteocd. Перевір дозвіл на запуск."
 }
 printf '\n   З О Н А   /   3 0        КАНАЛ   30 · 26\n\n'
 verify
@@ -102,15 +102,16 @@ if (( radio!=1 || mask<0 || mask>7 )); then
   fail 'Немає підтвердження зв’язку плати з приймачем. Не чекай. Перейди на Receiver.'
 fi
 echo
-echo '   ГОТОВО   /   Плата відповіла. Bluetooth сканує ефір.'
+echo '   Приймач увімкнено. Пошук мітки 30 · 26.'
 (( mask & 1 )) && echo '   ✓ Buttons' || echo '   · Buttons не виявлено'
 (( mask & 2 )) && echo '   ✓ Joystick' || echo '   · Joystick не виявлено'
 (( mask & 4 )) && echo '   ✓ Movement' || echo '   · Movement не виявлено'
-if (( level>=1 && level<=13 )); then
+if (( count>0 && level>=1 && level<=13 )); then
   echo "   Є сигнал 30 · 26. Рівень $level із 13."
 else
-  echo '   Поки немає сигналу 30 · 26. Спершу перевір, чи поруч з активним маячком з’являється шкала.'
+  echo '   Сигналу ще немає. Дочекайся стовпчиків на матриці. Якщо їх немає поблизу мітки, перевір передачу.'
 fi
+echo '   Більше стовпчиків — тепліше. Менше — холодніше.'
 remote sync
 echo
 echo 'Перед зміною живлення зупини Linux. Можна лишитися на USB.'

@@ -36,7 +36,7 @@ final class Panel: NSView {
             }
         }
         label(details,32,107,14,paper)
-        label("Більше стовпчиків → сильніший сигнал. Це не відстань у метрах.",32,77,13,muted)
+        label("Більше стовпчиків — тепліше. Менше — холодніше.",32,77,13,muted)
     }
 }
 final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
@@ -124,8 +124,12 @@ final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
         } else if live && central?.isScanning == true {
             panel.level=meter.level(t)
             let lvl=panel.level
-            panel.status = lvl==0 ? (meter.count>0 ? "Сигнал втрачено" : "Пошук сигналу") : (lvl>=11 ? "Перевір схованки поруч" : (lvl>=6 ? "Сигнал стійкий" : "Сигнал слабкий"))
-            panel.message = lvl==0 ? "Перевір канал 30 · 26. Зроби кілька кроків і зупинись." : "Порівнюй рівень з різних точок. Затримайся на 2–3 секунди."
+            panel.status = lvl==0 ? (meter.count>0 ? "Сигнал втрачено" : "Пошук сигналу") : (lvl>=11 ? "Сильний сигнал" : (lvl>=6 ? "Сигнал мітки" : "Сигнал слабкий"))
+            if lvl == 0 {
+                panel.message = meter.count>0 ? "Повернись туди, де востаннє був сигнал." : "Шукаю мітку 30 · 26."
+            } else {
+                panel.message = lvl>=11 ? "Оглянь найближчі схованки." : "Рухайся туди, де шкала заповнюється."
+            }
             if t-lastSeen>12 {panel.message="Ефір порожній. Натисни «Стоп», потім «Приймати сигнал»."}
             let db = lvl==0 ? "—" : String(Int(meter.value.rounded()))
             panel.details="РІВЕНЬ   \(lvl)/13     RSSI   \(db) dBm     ПАКЕТІВ   \(meter.count)"

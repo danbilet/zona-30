@@ -60,11 +60,11 @@ footer a{color:var(--rust)}
 h3{margin:29px 0 12px}
 p{margin:11px 0}
 p strong,dd strong,.ops b,.ops strong{font:700 1.08em var(--sans)}
-.cables div,.keys div{border-top:1px solid var(--rule);display:grid;grid-template-columns:48px 1fr;gap:11px;padding:8px 0;align-items:baseline}
-.cables div:last-child,.keys div:last-child{border-bottom:1px solid var(--rule)}
+.cables div{border-top:1px solid var(--rule);display:grid;grid-template-columns:48px 1fr;gap:11px;padding:8px 0;align-items:baseline}
+.cables div:last-child{border-bottom:1px solid var(--rule)}
 dd{margin:0;font-size:.93rem}
 dt{font:500 15px var(--type);color:var(--rust)}
-.keys div{grid-template-columns:71px 1fr}
+
 .remark{border-left:2px solid var(--rule);padding:0 0 0 14px;color:#3c484b;font-size:.9rem}
 .ops{counter-reset:steps;list-style:none;padding:0}
 .ops li{counter-increment:steps;position:relative;padding-left:34px;margin-bottom:15px}
@@ -74,11 +74,6 @@ details{margin:20px 0 7px;border-top:1px solid var(--rule);border-bottom:1px sol
 summary{cursor:pointer;color:var(--rust);font:600 1.08rem/1.35 var(--sans)}
 summary::marker{font-size:.8em}
 details p:last-child{margin-bottom:3px}
-.comparison{display:flex;align-items:center;margin:15px 0 20px;padding:13px 0;gap:20px;border-block:1px solid var(--rule)}
-.comparison svg{width:128px}
-.comparison span{display:block;font:500 14px/1.3 var(--type)}
-.comparison span+span{margin-top:26px}
-.comparison p{transform:rotate(-3deg);font:500 26px/1.1 var(--pencil);color:var(--blue);margin:0 4% 0 auto}
 .below{margin-top:20px}
 .protocol{display:flex;gap:30px;margin:34px 0 5px}
 .protocol div{display:flex;align-items:baseline;gap:8px;flex:1;font:500 16px var(--sans)}
@@ -128,8 +123,7 @@ dialog button{background:var(--ink);color:var(--paper);font:600 18px var(--sans)
  footer{margin-top:23px}
  footer a{font:600 15px var(--sans)}
  .ops li{padding-left:26px}
- .comparison{gap:12px}.comparison svg{width:90px;flex-shrink:0}.comparison span{font-size:12px;white-space:nowrap}.comparison span+span{margin-top:17px}.comparison p{font-size:21px;margin-right:0}
- .cables div{grid-template-columns:25px 1fr}.keys div{grid-template-columns:54px 1fr}
+ .cables div{grid-template-columns:25px 1fr}
  .protocol{flex-direction:column;gap:20px}
  .protocol div{font-size:16px}
  .fine{font-size:13px}
@@ -165,3 +159,17 @@ dialog button{background:var(--ink);color:var(--paper);font:600 18px var(--sans)
  #issue{gap:9px}#issue label{font-size:17px}
 }
 @media(max-width:360px){.parts li b,.parts li::before{font-size:13px}.over h2{font-size:18px}#issue label{font-size:16px}#issue button{padding:10px 12px}#key{width:53px}.stamp{font-size:22px;padding-inline:5px}}
+.levels{width:100%;max-width:555px;margin:24px auto}
+.levels .drawing{margin:0}
+.readings{display:flex;justify-content:space-between;font:500 clamp(21px,4vw,27px)/1.12 var(--pencil);color:var(--blue)}
+.readings span{width:39%;text-align:center;transform:rotate(-2deg)}
+#field .principle{font:650 clamp(20px,5vw,25px)/1.25 var(--sans)}
+#field .found{border-block:1px solid var(--rule);padding:14px 0;margin:20px 0 8px}
+#field .found a{color:var(--rust);font-weight:bold;white-space:nowrap}
+#field details{border-top:none;margin:0}
+@media(max-width:680px){
+  #field .chapter{margin:22px 0 12px}
+  .levels{margin:14px auto 17px}
+  #field .found{padding:10px 0;margin:14px 0 0}
+  #field summary{font-size:17px}
+}

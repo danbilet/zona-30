@@ -22,20 +22,58 @@ struct Router {bool begin(){return true;} bool provide(const char*,int(*)(int)){
 #include "../firmware/Zona30/Zona30.ino"
 int lit(){return std::count_if(frame,frame+104,[](int b){return b!=0;});}
 void run(int ms,int level){for(int i=0;i<ms;i+=35){zonaMeter(level);loop();}}
+void verifyScale(int level) {
+  for(int y=0;y<8;++y) for(int x=0;x<13;++x)
+    assert(frame[13*y+x] == (x<level ? 255 : 0));
+}
+void replayTrace() {
+  auto file=fopen("tests/trace.csv","r");
+  assert(file);
+  char line[80];
+  assert(fgets(line,sizeof(line),file)!=nullptr);
+  unsigned count=0;
+  while(fgets(line,sizeof(line),file)) {
+    int level;
+    assert(sscanf(line,"%*[^,],%d",&level)==1);
+    // Only the radio drives the matrix throughout the walk.
+    run(500,level);
+    if(level) verifyScale(level);
+    else assert(lit()==1);
+    count++;
+  }
+  fclose(file);
+  assert(count>100);
+  printf("PASS: %u logged readings with no buttons, with%s modules\n",
+         count,connected?"":"out");
+}
 int main(int argc,char**){
   connected=argc==1;
   setup();assert(hardware==(connected?7:0));
+  run(35,5);verifyScale(5);
   run(1500,0); assert(lit()==1);
-  for(int n=1;n<=13;n++){run(35,n);assert(lit()==8*n);}
+  for(int n=1;n<=13;n++){run(35,n);verifyScale(n);}
+  for(int n=13;n>0;n--){run(35,n);verifyScale(n);}
+  replayTrace();
   run(35,14);assert(lit()==13);
   run(35,8);delay(3650);loop();assert(lit()==13);
   if(!connected){puts("PASS: module-free matrix");return 0;}
-  pressedKeys=1;run(35,5);assert(view==1 && lit()==5);
-  pressedKeys=0;run(4080,5);assert(view==0);
-  pressedKeys=2;run(35,5);pressedKeys=0;run(1000,9);
-  assert(view==2 && lit()==3*(5+9)); run(9200,9);assert(view==0);
-  pressedKeys=4;run(80,8);assert(view==3);pressedKeys=0;run(6600,8);assert(view==0);
-  stickDown=true;run(50,9);assert(view==4);stickDown=false;run(3200,5);assert(view==0);
+  // A tap must never interrupt the search, even on a change of strength.
+  for(int button:{1,2,8}){
+    pressedKeys=button&3;stickDown=(button==8);
+    run(280,5);verifyScale(5);
+    pressedKeys=0;stickDown=false;
+    run(35,9);verifyScale(9);
+  }
+  pressedKeys=1;run(525,5);assert(lit()==5);
+  pressedKeys=0;run(35,8);verifyScale(8);
+  pressedKeys=2;run(525,5);run(11200,9);
+  assert(lit()==3*(5+9));pressedKeys=0;run(35,9);verifyScale(9);
+  stickDown=true;run(525,9);assert(lit()!=9*8);
+  stickDown=false;run(35,3);verifyScale(3);
+  pressedKeys=4;run(80,0);assert(greeting && lit()>1);
+  pressedKeys=0;run(6600,8);assert(!greeting);verifyScale(8);
+  pressedKeys=5;run(350,9);pressedKeys=4;run(35,9);
+  assert(!greeting); verifyScale(9);
   pressedKeys=5;run(3700,9);assert(zonaMeter(9)==7);run(520,5);assert(zonaMeter(5)==15);
-  puts("PASS: all panel states, buttons, motion, joystick, stale link, halt request");
+  puts("PASS: taps, momentary diagnostics, greeting, stale link, halt request");
 }
