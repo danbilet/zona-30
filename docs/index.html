@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#202321">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ПД-30 «Відлуння» · НДІЧАЗ</title>
+  <meta name="description" content="Пошуковий приймач ПД-30. Формуляр, схема з’єднань і порядок роботи. Примірник польової групи.">
+  <link rel="icon" href="assets/symbol.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+<main>
+<article id="form">
+  <header class="mast">
+    <img src="assets/symbol.svg" width="70" height="62" alt="">
+    <div><b>НДІЧАЗ</b><span>Науково-дослідний інститут<br>Чорнобильської аномальної зони</span></div>
+    <div class="copy">Для службового<br>користування<br><small>Прим. № 2</small></div>
+  </header>
+  <div class="ident"><span>Відділ польових досліджень</span><span>ПД-30.00.000 ФО</span></div>
+  <div class="title">
+    <h1>ПД-30</h1>
+    <div>Пошуковий приймач<br><strong>«Відлуння»</strong></div>
+  </div>
+  <figure class="equipment">
+    <a class="drawing" href="assets/plate-01.svg" aria-label="Розгорнути креслення комплекту"><img src="assets/plate-01.svg" alt="Плата UNO Q з гніздами USB-C і Qwiic та три окремі модулі" width="926" height="500"></a>
+    <figcaption>Рис. 1. Комплект постачання без корпусу</figcaption>
+  </figure>
+  <ol class="parts">
+    <li><span>Плата приймача</span><b>UNO Q</b></li>
+    <li><span>Кнопковий блок</span><b>Buttons</b></li>
+    <li><span>Маніпулятор</span><b>Joystick</b></li>
+    <li><span>Датчик нахилу</span><b>Movement</b></li>
+  </ol>
+
+  <section class="log">
+    <div class="over"><h2>Витяг із журналу поста № 2</h2><span>26.12</span></div>
+    <p><time>14:20</time><span>Контейнер № 30/26 опломбовано. Машина з вантажем пройшла зовнішній КПП.</span></p>
+    <p><time>15:51:59</time><span>Пост знову приймає сигнал мітки № 30/26. Рівень <b class="circled">13 із 13</b>.</span></p>
+    <div class="hand">Батарейка з цієї мітки досі в мене в шухляді.</div>
+  </section>
+  <div class="order"><strong>Польовій групі</strong><p>Встановити джерело сигналу в межах будівлі. У разі виявлення контейнера розкрити його на місці.</p></div>
+  <footer><span>ПД-30.00.000 ФО</span><a href="#mount">Схема з’єднань ↓</a><span>Арк. 1</span></footer>
+</article>
+
+<article id="mount">
+  <header class="running"><span>НДІЧАЗ</span><span>ПД-30.00.000 РЕ</span><span>Прим. № 2</span></header>
+  <h2 class="chapter"><span>1.</span> Підготовка до роботи</h2>
+  <h3>1.1. Монтаж</h3>
+  <p>Вийміть із пакетів три модулі й три шлейфи Qwiic. Покладіть плати на сухий картон. Розверніть UNO Q портом USB-C ліворуч. <strong>Живлення поки не під’єднуйте.</strong></p>
+  <figure>
+    <a class="drawing" href="assets/plate-02.svg" aria-label="Розгорнути схему з’єднань"><img src="assets/plate-02.svg" alt="Від Qwiic на UNO Q шлейф I іде до Buttons, шлейф II з’єднує Buttons та Joystick, шлейф III з’єднує Joystick і Movement" width="700" height="449"></a>
+    <figcaption>Рис. 2. Схема з’єднань. Вигляд згори</figcaption>
+  </figure>
+  <dl class="cables">
+    <div><dt>I</dt><dd>Гніздо Qwiic біля матриці UNO Q — до Buttons.</dd></div>
+    <div><dt>II</dt><dd>Вільне гніздо Buttons — до Joystick.</dd></div>
+    <div><dt>III</dt><dd>Вільне гніздо Joystick — до Movement.</dd></div>
+  </dl>
+  <p>Обидва гнізда модуля рівноцінні. Якщо штекер не входить, перевірте положення виступу. Закріпіть плати за краї паперовою стрічкою. Залиште шлейфи вільними.</p>
+  <p class="remark">Допускається робота на самій UNO Q. Якщо є лише один шлейф, під’єднайте Buttons для штатного вимкнення.</p>
+  <h3>1.2. Запис програми</h3>
+  <ol class="ops">
+    <li>Закрийте Arduino IDE та App Lab. Під’єднайте UNO Q до Mac кабелем USB-C для даних. Дозвольте підключення аксесуара.</li>
+    <li>На Mac відкрийте папку <code>ZONA-30</code>. Двічі клацніть <code>START.command</code>. Виявлення плати триває до двох хвилин.</li>
+    <li>Звірте маркування <code>UNO Q</code> або <code>arduino,imola</code>. Натисніть Enter. Програма замінить скетч і ввімкне автозапуск на платі. Під час запису USB не від’єднувати.</li>
+    <li>Якщо система запропонує створити пароль плати, введіть його двічі. На запит <code>[sudo]</code> введіть пароль плати ще раз. Символи не відображаються.</li>
+  </ol>
+  <details><summary>Якщо на Mac відсутня папка ZONA-30</summary>
+    <p>Отримайте локальну копію у техніка поста. За наявності мережі завантажте <a class="release" href="https://github.com/danbilet/zona-30/releases/latest/download/ZONA-30-macOS-arm64.zip">комплект для Mac з Apple Silicon</a> та розпакуйте ZIP. Зберігайте папку <code>kit</code> поруч із <code>START.command</code>.</p>
+  </details>
+  <h3>1.3. Контроль увімкнення</h3>
+  <p>Дочекайтеся напису <strong>«ГОТОВО»</strong>. Крапка, що рухається, означає пошук. Стовпчики підтверджують прийом мітки. Перевірте, чи змінюється їх кількість після переміщення приладу.</p>
+  <p>Для переходу на павербанк натисніть Enter у вікні запуску. За запитом введіть пароль плати. Після зупинки Linux зачекайте 15 с. Під’єднайте павербанк <strong>5 В, 3 А</strong>. Приймач запуститься самостійно. Зачекайте до двох хвилин.</p>
+  <p class="remark">Без блока Buttons залиште живлення від Mac. Для зупинки Linux через USB скористайтеся <code>HALT.command</code>.</p>
+  <footer><span>ПД-30.00.000 РЕ</span><a href="#field">Порядок пошуку ↓</a><span>Арк. 2</span></footer>
+</article>
+
+<article id="field">
+  <header class="running"><span>НДІЧАЗ</span><span>ПД-30.00.000 РЕ</span><span>Прим. № 2</span></header>
+  <h2 class="chapter"><span>2.</span> Порядок пошуку</h2>
+  <p>ПД-30 показує рівень сигналу мітки 30/26 у місці вимірювання. Напрямок визначають за різницею двох показів.</p>
+  <figure>
+    <a class="drawing" href="assets/scales.svg" aria-label="Розгорнути позначення індикатора"><img src="assets/scales.svg" width="708" height="177" alt="Рухома крапка — пошук, 4 стовпчики — слабкий сигнал, 11 — сильний, X — немає зв’язку зі сканером"></a>
+    <figcaption>Рис. 3. Пошук, слабкий і сильний сигнал, відмова сканера</figcaption>
+  </figure>
+  <h3>2.1. Порівняння показів</h3>
+  <ol class="ops">
+    <li>Тримайте приймач перед собою, матрицею догори. Зупиніться на 2–3 с. Натисніть <b>B</b>. На 10 с у верхній частині матриці зафіксується перший показ.</li>
+    <li>Зробіть три кроки і зупиніться. Зберігайте положення приладу. Через 2–3 с порівняйте смуги. Якщо нижня довша, продовжуйте рух у цьому напрямку.</li>
+    <li>Якщо нижня смуга коротша, поверніться до першої точки. Повторіть вимір у поперечному напрямку.</li>
+  </ol>
+  <aside class="comparison">
+    <svg viewBox="0 0 157 93" role="img" aria-label="Верхня смуга має п’ять стовпчиків, нижня десять">
+      <defs><pattern id="cells" width="12" height="11.5" patternUnits="userSpaceOnUse"><circle cx="6" cy="5.75" r="3.9" fill="#223339"/></pattern></defs>
+      <rect width="156" height="92" fill="url(#cells)" opacity=".16"/>
+      <path d="M0 0H60V34.5H0Z M0 57.5H120V92H0Z" fill="url(#cells)"/>
+    </svg>
+    <div><span>Було 05</span><span>Стало 10</span></div>
+    <p>Продовжити рух</p>
+  </aside>
+  <p>Біля металевих дверей або шафи перевірте обидва боки. За стійкого максимуму огляньте найближчі схованки. Відстань у метрах за цією шкалою не визначається.</p>
+  <p><strong>Після виявлення контейнера</strong> натисніть <b>C</b>. На матриці з’явиться контрольне число. Внесіть його до <a href="#act">акта видачі</a> та розкрийте контейнер.</p>
+  <h3>2.2. Органи керування</h3>
+  <dl class="keys">
+    <div><dt>A</dt><dd>Перевірка датчика нахилу. Протягом 4 с знак «+» зміщується при нахилі плати.</dd></div>
+    <div><dt>B</dt><dd>Порівняння двох показів, 10 с.</dd></div>
+    <div><dt>Стік</dt><dd>Натиснути вертикально. Числовий показ від 00 до 13 протягом 3 с.</dd></div>
+    <div><dt>C</dt><dd>Індикація контрольного числа.</dd></div>
+    <div><dt>A + C</dt><dd>Зупинка. Утримуйте обидві кнопки 4 с до появи рамки. Відпустіть. Зачекайте 15 с перед від’єднанням живлення.</dd></div>
+  </dl>
+  <details id="backup"><summary>Відмова приладу. Резервний приймач</summary>
+    <p><strong>Рухома крапка.</strong> За 4 с прилад не прийняв жодного пакета мітки. Поверніться до місця останнього прийому. Попросіть техніка перевірити передачу.</p>
+    <p><strong>Хрестик X довше хвилини або плата не готова за 12 хв.</strong> На Mac у папці <code>ZONA-30</code> відкрийте <code>Receiver</code>. Дозвольте Bluetooth, натисніть «Приймати сигнал». Перевірте, що кількість пакетів зростає. Проводьте пошук із Mac за тією самою шкалою.</p>
+    <p>Під час запису програми залиште кабель під’єднаним. Якщо зв’язок зі скетчем не відновився, для зупинки скористайтеся <code>HALT.command</code> через USB.</p>
+  </details>
+  <footer><span>ПД-30.00.000 РЕ</span><a href="#record">Запис поста ↓</a><span>Арк. 3</span></footer>
+</article>
+
+<article id="record">
+  <header class="running"><span>НДІЧАЗ</span><span>Додаток до формуляра</span><span>Пост № 2</span></header>
+  <h2 class="chapter">Запис контрольного приймача</h2>
+  <div class="ident"><span>Мітка 30/26</span><span>15:51:13 – 15:52:23</span></div>
+  <figure>
+    <a class="drawing" href="assets/plate-03.svg" aria-label="Розгорнути графік прийому"><img src="assets/plate-03.svg" alt="О 15:51:46 показ падає до нуля. О 15:51:59 він повертається до 13 поділок." width="832" height="273"></a>
+    <figcaption>Рис. 4. Покази індикатора в часі, поділки</figcaption>
+  </figure>
+  <p>З 15:51:46 до 15:51:59 індикатор показував нуль. Перший показ після відновлення прийому — 13 поділок.</p>
+  <section id="act">
+    <h3>Акт видачі № 26/12</h3>
+    <p>Після виявлення контейнера натисніть кнопку C. Впишіть дві цифри з матриці. Якщо використано резервний приймач, впишіть перше число каналу.</p>
+    <form id="issue">
+      <label for="key">Контрольне число</label>
+      <input id="key" inputmode="numeric" pattern="[0-9]{2}" maxlength="2" placeholder="__" required autocomplete="off" aria-label="Дві цифри з матриці">
+      <button type="submit">Звірити</button>
+    </form>
+    <p role="status" id="notice"></p>
+    <section id="signed" hidden>
+      <div class="stamp">Видано<br><small>Пост № 2 · 26.12</small></div>
+      <p>Приймач та вміст контейнера передати у власність виконавця. Поверненню не підлягають.</p>
+      <p class="hand below">Ти влаштував цілу Зону для нас. Хотів, щоб і тобі дістався схрон, про який ти нічого не знав.<br>З тридцятиліттям, друже!</p>
+    </section>
+  </section>
+  <footer><span>ПД-30.00.000 ФО</span><a href="#form">До формуляра ↑</a><span>Арк. 4</span></footer>
+</article>
+<div class="fine"><a href="https://github.com/danbilet/zona-30">Вихідний код</a> · <a href="https://github.com/danbilet/zona-30/releases/latest">Програмне забезпечення</a><br>Неофіційна робота за мотивами S.T.A.L.K.E.R. 2.</div>
+</main>
+<nav aria-label="Аркуші справи"><a href="#form">Формуляр</a><a href="#mount">Монтаж</a><a href="#field">Пошук</a><a href="#record">Запис</a></nav>
+<dialog aria-label="Збільшене креслення"><button type="button" aria-label="Закрити креслення">Закрити ×</button><div><img alt=""></div></dialog>
+<script src="reader.js"></script>
+</body></html>

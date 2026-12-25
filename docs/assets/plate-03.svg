@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="273" viewBox="0 0 832 273" fill="none" stroke="#1e2b30" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="a" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#deded2" stroke="none"/><path d="M-1 1L1 -1M0 4L4 0M3 5L5 3" stroke-width=".58"/></pattern>
+<pattern id="b" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#b5b7aa" stroke="none"/><path d="M0 0L0 3M2 0L2 3" stroke-width=".55"/></pattern>
+<pattern id="c" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#efeddf" stroke="none"/><path d="M0 1L3 1" stroke-width=".5"/></pattern>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#718493" stroke-width=".65" opacity=".52"/></pattern>
+</defs>
+<polyline points="58.0,199.2 772.0,199.2" stroke="#697676" stroke-width="0.85"/>
+<text x="41" y="206.20000000000002" text-anchor="end" font-size="20" fill="#1e2b30" stroke="none" font-family="monospace">0</text>
+<polyline points="58.0,186.8 772.0,186.8" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,174.4 772.0,174.4" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,162.0 772.0,162.0" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,149.6 772.0,149.6" stroke="#697676" stroke-width="0.55"/>
+<text x="41" y="156.60000000000002" text-anchor="end" font-size="20" fill="#1e2b30" stroke="none" font-family="monospace">4</text>
+<polyline points="58.0,137.2 772.0,137.2" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,124.8 772.0,124.8" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,112.4 772.0,112.4" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,100.0 772.0,100.0" stroke="#697676" stroke-width="0.55"/>
+<text x="41" y="107.0" text-anchor="end" font-size="20" fill="#1e2b30" stroke="none" font-family="monospace">8</text>
+<polyline points="58.0,87.6 772.0,87.6" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,75.2 772.0,75.2" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,62.8 772.0,62.8" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,50.4 772.0,50.4" stroke="#697676" stroke-width="0.55"/>
+<polyline points="58.0,38.0 772.0,38.0" stroke="#697676" stroke-width="0.85"/>
+<text x="41" y="45.0" text-anchor="end" font-size="20" fill="#1e2b30" stroke="none" font-family="monospace">13</text>
+<polyline points="58.0,38.0 58.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="109.0,38.0 109.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="160.0,38.0 160.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="211.0,38.0 211.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="262.0,38.0 262.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="313.0,38.0 313.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="364.0,38.0 364.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="415.0,38.0 415.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="466.0,38.0 466.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="517.0,38.0 517.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="568.0,38.0 568.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="619.0,38.0 619.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="670.0,38.0 670.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="721.0,38.0 721.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<polyline points="772.0,38.0 772.0,199.2" stroke="#697676" stroke-width="0.57"/>
+<text x="62.0" y="242.20000000000002" text-anchor="start" font-size="19" fill="#1e2b30" stroke="none" font-family="monospace">15:51:13</text>
+<polyline points="389.5,24.0 389.5,212.2" stroke="#933e2c" stroke-width="1.35" stroke-dasharray="5 4"/>
+<text x="389.5" y="242.20000000000002" text-anchor="middle" font-size="19" fill="#933e2c" stroke="none" font-family="monospace">15:51:46</text>
+<polyline points="527.2,24.0 527.2,212.2" stroke="#933e2c" stroke-width="1.35" stroke-dasharray="5 4"/>
+<text x="527.2" y="242.20000000000002" text-anchor="middle" font-size="19" fill="#933e2c" stroke="none" font-family="monospace">15:51:59</text>
+<text x="766.0" y="242.20000000000002" text-anchor="end" font-size="19" fill="#1e2b30" stroke="none" font-family="monospace">15:52:23</text>
+<polyline points="58.0,38.0 63.1,38.0 68.2,38.0 73.3,38.0 78.4,38.0 83.5,38.0 88.6,38.0 93.7,38.0 98.8,38.0 103.9,38.0 109.0,38.0 114.1,38.0 119.2,38.0 124.3,38.0 129.4,38.0 134.5,38.0 139.6,38.0 144.7,38.0 149.8,38.0 154.9,38.0 160.0,38.0 165.1,38.0 170.2,38.0 175.3,38.0 180.4,38.0 185.5,38.0 190.6,38.0 195.7,38.0 200.8,38.0 205.9,38.0 211.0,38.0 216.1,38.0 221.2,38.0 226.3,38.0 231.4,38.0 236.5,38.0 241.6,38.0 246.7,50.4 251.8,38.0 256.9,75.2 262.0,50.4 267.1,62.8 272.2,62.8 277.3,75.2 282.4,62.8 287.5,50.4 292.6,50.4 297.7,38.0 302.8,38.0 307.9,38.0 313.0,38.0 318.1,38.0 323.2,38.0 328.3,62.8 333.4,62.8 338.5,75.2 343.6,75.2 348.7,100.0 353.8,100.0 358.9,100.0 364.0,100.0 369.1,100.0 374.2,100.0 379.3,100.0 384.4,100.0 389.5,199.2 394.6,199.2 399.7,199.2 404.8,199.2 409.9,199.2 415.0,199.2 420.1,199.2 425.2,199.2 430.3,199.2 435.4,199.2 440.5,199.2 445.6,199.2 450.7,199.2 455.8,199.2 460.9,199.2 466.0,199.2 471.1,199.2 476.2,199.2 481.3,199.2 486.4,199.2 491.5,199.2 496.6,199.2 501.7,199.2 506.8,199.2 511.9,199.2 517.0,199.2 522.1,199.2 527.2,38.0 532.3,38.0 537.4,38.0 542.5,38.0 547.6,38.0 552.7,38.0 557.8,38.0 562.9,75.2 568.0,50.4 573.1,50.4 578.2,38.0 583.3,62.8 588.4,75.2 593.5,100.0 598.6,100.0 603.7,75.2 608.8,87.6 613.9,112.4 619.0,87.6 624.1,112.4 629.2,137.2 634.3,112.4 639.4,112.4 644.5,112.4 649.6,100.0 654.7,100.0 659.8,100.0 664.9,112.4 670.0,124.8 675.1,124.8 680.2,112.4 685.3,100.0 690.4,112.4 695.5,112.4 700.6,75.2 705.7,75.2 710.8,50.4 715.9,62.8 721.0,62.8 726.1,50.4 731.2,62.8 736.3,50.4 741.4,38.0 746.5,38.0 751.6,38.0 756.7,38.0 761.8,38.0 766.9,38.0 772.0,38.0" stroke="#1e2b30" stroke-width="2.9"/></svg>

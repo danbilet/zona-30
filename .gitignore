@@ -1,0 +1,7 @@
+work/
+field/
+.DS_Store
+__pycache__/
+*.pyc
+*.app/
+print/

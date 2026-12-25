@@ -1,0 +1,22 @@
+[Unit]
+Description=Zona 30 portable receiver for UNO Q
+After=bluetooth.service arduino-router.service
+Wants=bluetooth.service arduino-router.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=arduino
+RuntimeDirectory=zona30
+WorkingDirectory=/opt/zona30
+ExecStart=/usr/bin/python3 -B -u /opt/zona30/receiver.py
+# The physical A+C chord makes the receiver exit with 30. A normal stop never halts.
+ExecStopPost=+/bin/sh -c 'if [ "$$EXIT_CODE" = exited ] && [ "$$EXIT_STATUS" = 30 ]; then exec /usr/bin/systemctl --no-block halt; fi'
+SuccessExitStatus=30
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
