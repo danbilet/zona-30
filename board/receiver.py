@@ -18,6 +18,9 @@ OBJECTS = 'org.freedesktop.DBus.ObjectManager'
 DBUS = 'org.freedesktop.DBus'
 STATUS = Path('/run/zona30/status')
 SOCKET = '/var/run/arduino-router.sock'
+ROUTE = 'zonaMeter13'
+HELLO, ACCEPT_HALT = 16, 15
+HELLO_REPLY, HALT_REPLY = 32, 16
 
 
 async def call(bus, path, interface, method, signature='', body=None, dest='org.bluez'):
@@ -34,6 +37,8 @@ class Radio:
         self.ready = False
         self.observed = Observations()
         self.adapter = None
+        self.refreshing = False
+        self.next_scan = 0
 
     def event(self, msg):
         if msg.message_type != MessageType.SIGNAL:
@@ -52,9 +57,10 @@ class Radio:
             if kind == DEVICE:
                 self.observed.update(msg.path, updates, now, invalid=invalid)
             elif kind == ADAPTER and msg.path == self.adapter:
-                for key in ('Powered', 'Discovering'):
-                    if key in updates and not updates[key].value:
-                        self.ready = False
+                if 'Powered' in updates and not updates['Powered'].value:
+                    self.ready = False
+                if not self.refreshing and 'Discovering' in updates and not updates['Discovering'].value:
+                    self.ready = False
 
     async def session(self, bus):
         bus.add_message_handler(self.event)
@@ -66,21 +72,43 @@ class Radio:
         if not paths:
             raise RuntimeError('No BLE adapter yet')
         self.adapter = paths[0]
-        for path, items in objects.items():
-            if DEVICE in items:
-                self.observed.update(path, items[DEVICE], time.monotonic(), initial=True)
         if not objects[self.adapter][ADAPTER]['Powered'].value:
             await call(bus, self.adapter, PROPS, 'Set', 'ssv',
                        [ADAPTER, 'Powered', Variant('b', True)])
         params = {'Transport': Variant('s', 'le'), 'DuplicateData': Variant('b', True)}
-        await call(bus, self.adapter, ADAPTER, 'SetDiscoveryFilter', 'a{sv}', [params])
+        try:
+            await call(bus, self.adapter, ADAPTER, 'SetDiscoveryFilter', 'a{sv}', [params])
+        except RuntimeError as err:
+            if not any(reason in str(err) for reason in ('InvalidArgs','NotSupported','UnknownMethod','Failed')):
+                raise
+            if 'UnknownMethod' not in str(err):
+                params.pop('DuplicateData')
+                await call(bus, self.adapter, ADAPTER, 'SetDiscoveryFilter', 'a{sv}', [params])
         await call(bus, self.adapter, ADAPTER, 'StartDiscovery')
         self.ready = True
+        self.next_scan = time.monotonic() + 6
         print('BLE listening', flush=True)
         while self.ready and bus.connected:
-            await asyncio.sleep(2)
+            await asyncio.sleep(1)
+            if not self.ready:
+                break
             result, = await call(bus, self.adapter, PROPS, 'Get', 'ss', [ADAPTER,'Discovering'])
             self.ready = result.value
+            if self.ready:
+                await self.refresh_if_quiet(bus, time.monotonic())
+
+    async def refresh_if_quiet(self, bus, now):
+        # Restart our own discovery session, never toggle the system adapter.
+        # Keep the meter, so a transient gap doesn't masquerade as a lost target.
+        if now < self.next_scan or now-self.observed.meter.last < 3:
+            return
+        self.refreshing = True
+        try:
+            await call(bus, self.adapter, ADAPTER, 'StopDiscovery')
+            await call(bus, self.adapter, ADAPTER, 'StartDiscovery')
+            self.next_scan = now+6
+        finally:
+            self.refreshing = False
 
     async def run(self):
         while True:
@@ -109,12 +137,12 @@ class Link:
             self.writer.close()
             self.writer = None
 
-    async def exchange(self, level):
+    async def request(self, method, params):
         if not self.writer:
             self.reader, self.writer = await asyncio.open_unix_connection(self.path)
             self.unpacker = msgpack.Unpacker(raw=False, max_buffer_size=8192)
         self.seq = (self.seq+1) % 60000
-        self.writer.write(msgpack.packb([0, self.seq, 'zonaMeter', [level]]))
+        self.writer.write(msgpack.packb([0, self.seq, method, params]))
         await self.writer.drain()
         while True:
             data = await self.reader.read(2048)
@@ -123,9 +151,32 @@ class Link:
             self.unpacker.feed(data)
             for msg in self.unpacker:
                 if isinstance(msg,list) and len(msg)==4 and msg[:2]==[1,self.seq]:
-                    if msg[2] is not None or type(msg[3]) is not int or not 0 <= msg[3] <= 15:
+                    if msg[2] is not None:
                         raise ValueError(f'Unexpected router reply: {msg[2:]}')
                     return msg[3]
+
+    async def exchange(self, level):
+        result = await self.request(ROUTE, [level])
+        flag = {HELLO:HELLO_REPLY, ACCEPT_HALT:HALT_REPLY}.get(level)
+        if type(result) is not int or (flag is None and not 0 <= result <= 15) or (
+                flag is not None and not flag <= result <= flag+7):
+            raise ValueError(f'Unexpected MCU state {result}')
+        return result
+
+
+async def probe(path=SOCKET):
+    """Check actual router protocol and permissions on a throwaway connection."""
+    link = Link(path)
+    try:
+        # Disconnect drops only this probe's registration.
+        if await link.request('$/register', [f'zonaProbe{os.getpid()}']) is not True:
+            raise RuntimeError('Router registration failed')
+        try:
+            await link.request('$/reset', [])
+        except ValueError:
+            print('Legacy router without reset, using registration only', flush=True)
+    finally:
+        link.close()
 
 
 async def main():
@@ -141,32 +192,54 @@ async def main():
             level = meter.level(now) if radio.ready else 14
             mask = -1
             try:
+                if link.writer is None:
+                    await asyncio.wait_for(link.exchange(HELLO), 1.8)
                 mask = await asyncio.wait_for(link.exchange(level), 1.8)
                 last_error = None
                 last_ok = time.monotonic()
-                # No scanning unless our firmware is actually running.
                 if scan is None or scan.done():
                     scan = asyncio.create_task(radio.run())
                 if mask & 8:
+                    # Only a live, newly confirmed request may stop this boot.
+                    # Close discovery before acknowledging so Linux can halt.
+                    scan.cancel()
+                    await asyncio.gather(scan, return_exceptions=True)
+                    scan = None
                     os.sync()
+                    reply = await asyncio.wait_for(link.exchange(ACCEPT_HALT), 1.8)
+                    if reply != (HALT_REPLY | (mask & 7)):
+                        raise ValueError('Halt refused by MCU')
                     return 30
             except Exception as exc:
+                mask = -1
                 link.close()
                 if str(exc) != last_error:
                     print('MCU:', repr(exc), flush=True)
                     last_error = str(exc)
                 if time.monotonic()-last_ok > 60 and scan is not None:
                     scan.cancel()
+                    await asyncio.gather(scan, return_exceptions=True)
                     scan = None
+            # Incoming D-Bus events may have advanced the meter during RPC.
+            # Sample count, level and timestamp from one consistent snapshot.
+            meter = radio.observed.meter
+            now = time.monotonic()
+            level = meter.level(now) if radio.ready else 14
             tmp = STATUS.with_suffix('.tmp')
-            tmp.write_text(f'{int(radio.ready)} {mask} {level} {meter.count} {int(now)}\n')
+            # Field six is the age in ms of the last real sample, -1 if absent.
+            age = int((now-meter.last)*1000) if meter.count else -1
+            tmp.write_text(f'{int(radio.ready)} {mask} {level} {meter.count} {int(now)} {age}\n')
             tmp.replace(STATUS)
             await asyncio.sleep(.25 if mask >= 0 else 1)
     finally:
         if scan:
             scan.cancel()
+            await asyncio.gather(scan, return_exceptions=True)
         link.close()
 
 
 if __name__ == '__main__':
-    sys.exit(asyncio.run(main()))
+    if sys.argv[1:] == ['--probe']:
+        asyncio.run(asyncio.wait_for(probe(), 5))
+    else:
+        sys.exit(asyncio.run(main()))

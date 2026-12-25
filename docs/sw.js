@@ -1,4 +1,4 @@
-const version='pd30-eb37ab67c6';
+const version='pd30-ad50d94cd5';
 const items=["./", "assets/plate-01.svg", "assets/plate-02.svg", "assets/plate-03.svg", "assets/pulp.jpg", "assets/scales.svg", "assets/symbol.svg", "fonts.css", "index.html", "reader.js", "sheet.css", "type/caveat-cyrillic.woff2", "type/caveat-latin.woff2", "type/ibmplexmono-cyrillic.woff2", "type/ibmplexmono-latin.woff2", "type/ptserif-cyrillic.woff2", "type/ptserif-latin.woff2", "type/robotocondensed-cyrillic.woff2", "type/robotocondensed-latin.woff2"];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(version).then(c=>c.addAll(items)).then(()=>self.skipWaiting())

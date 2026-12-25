@@ -1,5 +1,5 @@
 // ZONA 30 — Arduino UNO Q. The Linux side sends level 0..13 or 14 (radio unavailable).
-#include <Arduino_RouterBridge.h>
+#include "PanelRouter.h"
 #include <Arduino_LED_Matrix.h>
 #include <Arduino_Modulino.h>
 
@@ -8,24 +8,50 @@ ModulinoButtons keys;
 ModulinoJoystick stick;
 ModulinoMovement motion;
 uint8_t frame[104];
-volatile uint32_t lastBeat = 0;
-volatile int incoming = 14;
-volatile int hardware = 0;
-volatile bool haltRequested = false;
-bool buttonsOK, stickOK, motionOK, linked;
-uint32_t keySince = 0, greetingSince = 0, lastLink = 0;
-bool greeting = false;
-int previous = 0, saved = 0, leds = -1;
+PanelRouter *router=nullptr;
+uint32_t lastBeat=0, keySince=0, greetingSince=0;
+int incoming=14, hardware=0;
+bool buttonsOK, stickOK, motionOK, greeting=false;
+int previous=0, saved=0, leds=-1;
+
+// A new host session invalidates every old shutdown request. A held key
+// cannot arm another request until A and C have both been released.
+enum Shutdown { Idle, Pending, Confirmed, Rejected };
+Shutdown shutdownState=Idle;
+bool armed=false, session=false;
+uint32_t requestedAt=0;
+constexpr int HELLO=16, ACCEPT_HALT=15, HELLO_REPLY=32, HALT_REPLY=16;
+constexpr uint32_t LINK_MS=3500, REQUEST_MS=3000;
+bool online(uint32_t now) { return session && now-lastBeat<LINK_MS; }
 const uint8_t digits[10][5] = {
   {7,5,5,5,7},{2,6,2,2,7},{7,1,7,4,7},{7,1,7,1,7},{5,5,7,1,1},
   {7,4,7,1,7},{7,4,7,5,7},{7,1,2,2,2},{7,5,7,5,7},{7,5,7,1,7}
 };
 
-// RPC response is the three-bit hardware mask. Bit 3 requests a clean halt.
+// All callbacks run synchronously in loop(). Bit 3 is a request, never
+// an acknowledgement. Linux sends ACCEPT_HALT only after sync completed.
 int zonaMeter(int level) {
-  incoming = (level >= 0 && level <= 13) ? level : 14;
-  lastBeat = millis();
-  return hardware | (haltRequested ? 8 : 0);
+  const uint32_t now=millis();
+  if (level==HELLO) {
+    session=true;
+    shutdownState=Idle;
+    armed=false;
+    incoming=14;
+    lastBeat=now;
+    return HELLO_REPLY | hardware;
+  }
+  if (!online(now)) return -1;
+  if (level==ACCEPT_HALT) {
+    if (shutdownState!=Pending || now-requestedAt>=REQUEST_MS) return -1;
+    shutdownState=Confirmed;
+    lastBeat=now;
+    return HALT_REPLY | hardware;
+  }
+  if (level<0 || level>14) return -1;
+  if (shutdownState==Pending && now-requestedAt>=REQUEST_MS) shutdownState=Rejected;
+  incoming=level;
+  lastBeat=now;
+  return hardware | (shutdownState==Pending ? 8 : 0);
 }
 void pixel(int x, int y, int v=255) {
   if (x>=0 && x<13 && y>=0 && y<8) frame[y*13+x]=v;
@@ -55,17 +81,17 @@ void setup() {
   motionOK=(Wire1.endTransmission()==0) && motion.begin();
   hardware=(buttonsOK?1:0)|(stickOK?2:0)|(motionOK?4:0);
   setLamps(0);
-  linked=Bridge.begin() && Bridge.provide("zonaMeter",zonaMeter);
-  lastLink=millis();
+  ARDUINO_ROUTER_SERIAL.begin(115200);
+  static PanelRouter channel(ARDUINO_ROUTER_SERIAL);
+  router=&channel;
+  router->begin(zonaMeter);
 }
 void loop() {
-  uint32_t t=millis();
-  if (!linked && t-lastLink>3000) {
-    lastLink=t;
-    linked=Bridge.begin() && Bridge.provide("zonaMeter",zonaMeter);
-  }
-  int level=incoming;
-  if (int32_t(t-lastBeat)>3500) level=14;
+  router->poll(millis(),lastBeat);
+  const uint32_t t=millis();
+  int level=online(t) ? incoming : 14;
+  if (shutdownState==Pending && (!online(t) || t-requestedAt>=REQUEST_MS))
+    shutdownState=Rejected;
   int pressed=0;
   if(buttonsOK) {
     uint8_t b[3]={};
@@ -90,16 +116,28 @@ void loop() {
   const uint32_t held=t-keySince;
   const uint32_t age=t-greetingSince;
   if (age>=6500) greeting=false;
-  if (chord && held>=4000) haltRequested=true;
+  if ((pressed&5)==0) {
+    if (shutdownState==Rejected) shutdownState=Idle;
+    if (shutdownState==Idle && online(t)) armed=true;
+  }
+  if (chord && held>=4000 && armed && shutdownState==Idle) {
+    armed=false;
+    requestedAt=t;
+    shutdownState=online(t) ? Pending : Rejected;
+  }
   const int inspect=held>=400 ? pressed : 0;
   memset(frame,0,sizeof(frame));
   int lamps = (level>0 && level<=13) ? (level>=10 ? 7 : level>=6 ? 3 : 1) : 0;
-  if(haltRequested || chord) {
+  if(shutdownState==Rejected || (chord && shutdownState!=Confirmed &&
+      (!online(t) || (!armed && shutdownState==Idle)))) {
     lamps=0;
-    if(haltRequested) {
+    for(int k=0;k<7;k++){pixel(3+k,k);pixel(9-k,k);}
+  } else if(shutdownState!=Idle || chord) {
+    lamps=0;
+    if(shutdownState==Confirmed) {
       for(int x=3;x<=9;x++){pixel(x,1);pixel(x,6);}
       for(int y=2;y<6;y++){pixel(3,y);pixel(9,y);}
-    } else columns(1+held/320,3,4);
+    } else columns(shutdownState==Pending ? 13 : 1+held/320,3,4);
   } else if(greeting) {
     if((age/1100)%2==0) number(30);else heart();
     lamps=(age/250)%2?7:0;

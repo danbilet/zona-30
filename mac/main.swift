@@ -1,6 +1,14 @@
 import Cocoa
 import CoreBluetooth
 
+// This path never initializes AppKit or CoreBluetooth.
+if CommandLine.arguments.contains("--check") {
+    var test=Receiver()
+    test.receive(-55,at:0)
+    guard test.level(0)>0 && test.level(4)==0 else {exit(1)}
+    print("PD-30 Receiver 1.3.0 OK")
+    exit(0)
+}
 let app = NSApplication.shared
 let amber = NSColor(srgbRed: 0.99, green: 0.69, blue: 0.24, alpha: 1)
 let paper = NSColor(srgbRed: 0.93, green: 0.93, blue: 0.84, alpha: 1)
@@ -43,6 +51,7 @@ final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
     var window:NSWindow!
     var central:CBCentralManager?
     var live = false
+    let activity = ScanActivity()
     var demoStart = 0.0
     var meter = Receiver()
     var tick:Timer?
@@ -80,6 +89,7 @@ final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
         if CommandLine.arguments.contains("--live"){scan()}
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}
+    func applicationWillTerminate(_ note:Notification){stop()}
     @objc func quit(){app.terminate(nil)}
     @objc func scan(){
         stop()
@@ -90,6 +100,7 @@ final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
         else {centralManagerDidUpdateState(central!)}
     }
     @objc func stop(){
+        activity.setScanning(false)
         if central?.isScanning == true {central?.stopScan()}
         lastSeen=now();meter=Receiver(); live=false; panel.demo=false; panel.level=0
         panel.status="Приймач вимкнено";panel.details=""
@@ -100,8 +111,10 @@ final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central:CBCentralManager){
         guard live else{return}
         if central.state == .poweredOn {
+            activity.setScanning(true)
             central.scanForPeripherals(withServices:nil,options:[CBCentralManagerScanOptionAllowDuplicatesKey:true])
         } else {
+            activity.setScanning(false)
             panel.status = central.state == .unauthorized ? "Немає дозволу" : "Bluetooth недоступний"
             panel.message = central.state == .unauthorized ? "Параметри системи → Приватність і безпека → Bluetooth." : "Перевір Bluetooth на Mac або зачекай кілька секунд."
             panel.level=0;panel.details="";panel.needsDisplay=true
@@ -114,6 +127,7 @@ final class Control: NSObject, NSApplicationDelegate, CBCentralManagerDelegate {
         meter.receive(RSSI.intValue,at:now())
     }
     func refresh(){
+        activity.setScanning(live && central?.isScanning == true && central?.state == .poweredOn)
         var t = now()
         if panel.demo {
             t = now()-demoStart

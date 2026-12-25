@@ -26,3 +26,20 @@ struct Receiver {
         return max(1,min(13,1+Int((value+92)/3.3)))
     }
 }
+
+// Keeping the lid open is still necessary. Do not change global sleep settings.
+final class ScanActivity {
+    private var token: NSObjectProtocol?
+    var active: Bool {token != nil}
+    func setScanning(_ enabled:Bool) {
+        if enabled && token == nil {
+            token=ProcessInfo.processInfo.beginActivity(
+                options:[.idleSystemSleepDisabled,.idleDisplaySleepDisabled],
+                reason:"PD-30 active receiver")
+        } else if !enabled, let current=token {
+            ProcessInfo.processInfo.endActivity(current)
+            token=nil
+        }
+    }
+    deinit {setScanning(false)}
+}

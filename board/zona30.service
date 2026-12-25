@@ -9,6 +9,7 @@ Type=simple
 User=arduino
 RuntimeDirectory=zona30
 WorkingDirectory=/opt/zona30
+ExecStartPre=/usr/bin/python3 -B -u /opt/zona30/receiver.py --probe
 ExecStart=/usr/bin/python3 -B -u /opt/zona30/receiver.py
 # The physical A+C chord makes the receiver exit with 30. A normal stop never halts.
 ExecStopPost=+/bin/sh -c 'if [ "$$EXIT_CODE" = exited ] && [ "$$EXIT_STATUS" = 30 ]; then exec /usr/bin/systemctl --no-block halt; fi'

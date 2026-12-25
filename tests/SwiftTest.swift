@@ -1,6 +1,17 @@
 import Foundation
 @main struct Test {
     static func main() {
+        let activity=ScanActivity()
+        precondition(!activity.active)
+        activity.setScanning(true)
+        activity.setScanning(true)
+        precondition(activity.active)
+        if CommandLine.arguments.contains("--power-test"){sleep(3)}
+        activity.setScanning(false)
+        activity.setScanning(false)
+        precondition(!activity.active)
+        if CommandLine.arguments.contains("--power-test"){sleep(3)}
+        print("PASS: scan activity starts once and releases")
         var meter=Receiver()
         var bytes=Data([76,0,2,21]+Array(repeating:0,count:16)+[0,30,0,26,197])
         precondition(Receiver.target(bytes))

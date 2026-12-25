@@ -11,7 +11,8 @@ def matches(payload, major=30, minor=26):
 
 
 class Meter:
-    def __init__(self):
+    def __init__(self, expiry=4.0):
+        self.expiry = expiry
         self.window = deque(maxlen=5)
         self.value = -100.
         self.last = float("-inf")
@@ -30,40 +31,61 @@ class Meter:
         self.count += 1
 
     def level(self, now):
-        if now-self.last >= 4:
+        if now-self.last >= self.expiry:
             return 0
         return max(1, min(13, 1 + int((self.value+92)/3.3)))
 
 
 class Observations:
-    """Combine asynchronous BlueZ RSSI and manufacturer updates. Cache no names."""
+    """Combine live BlueZ identity + RSSI updates, including split messages.
+
+    An RSSI alone must not revive an expired iBeacon. ManufacturerData events
+    from DuplicateData count as fresh frames even if BlueZ omits unchanged RSSI.
+    """
     def __init__(self):
-        self.meter = Meter()
-        self.targets = set()
+        # Linux adapters can coalesce identical advertisements. Allow one
+        # discovery refresh without blanking the matrix. Never re-date silence.
+        self.meter = Meter(expiry=7.0)
+        self.targets = {}
         self.signal = {}
+        self.next_cleanup = 0
 
     def remove(self, path):
-        self.targets.discard(path)
+        self.targets.pop(path, None)
         self.signal.pop(path, None)
 
     def update(self, path, props, now, initial=False, invalid=()):
-        for key in invalid:
-            if key == 'RSSI':
-                self.signal.pop(path, None)
-            elif key == 'ManufacturerData':
-                self.targets.discard(path)
-        if 'RSSI' in props and not initial:
-            self.signal[path] = (props['RSSI'].value, now)
-        if 'ManufacturerData' in props:
+        if initial:
+            return  # GetManagedObjects is a cache, not a radio measurement.
+        if now >= self.next_cleanup:
+            self.next_cleanup = now + 10
+            for key, (_, timestamp) in list(self.signal.items()):
+                if now-timestamp >= 10:
+                    self.remove(key)
+            for key, timestamp in list(self.targets.items()):
+                if now-timestamp >= 10:
+                    self.remove(key)
+        if 'ManufacturerData' in invalid:
+            self.remove(path)
+        if 'RSSI' in invalid:
+            self.signal.pop(path, None)
+        packet = 'ManufacturerData' in props
+        if packet:
             apple = props['ManufacturerData'].value.get(0x004c)
-            if apple is not None and matches(bytes(apple.value)):
-                self.targets.add(path)
-            else:
-                self.targets.discard(path)
-        if path not in self.targets or initial or path not in self.signal:
+            if apple is None or not matches(bytes(apple.value)):
+                self.remove(path)
+                return
+            self.targets[path] = now
+        reading = 'RSSI' in props
+        if reading:
+            rssi = props['RSSI'].value
+            if not -126 <= rssi <= -1:
+                self.signal.pop(path, None)
+                return
+            self.signal[path] = (rssi, now)
+        if not (packet or reading) or path not in self.signal or path not in self.targets:
             return
         rssi, when = self.signal[path]
-        if 'RSSI' in props or ('ManufacturerData' in props and now-when < 4):
-            # With DuplicateData, live frames can arrive with unchanged RSSI.
+        if now-self.targets[path] <= 1.5 and now-when < self.meter.expiry:
             self.signal[path] = (rssi, now)
             self.meter.add(rssi, now)

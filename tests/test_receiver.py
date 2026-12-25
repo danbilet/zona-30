@@ -55,19 +55,39 @@ class Cases(unittest.TestCase):
         self.assertEqual(m.level(2),v)
         for t in range(11,31): m.add(-33,t/5)
         self.assertEqual(m.level(6),13)
-    def test_stale(self):
+    def test_cache_and_rssi_cannot_resurrect(self):
         o=Observations()
         o.update('d',properties(-46, BEACON),0,initial=True)
-        self.assertEqual(o.meter.level(1),0)
         o.update('d',properties(-50),2)
-        self.assertGreater(o.meter.level(3),0)
-        o.update('d',properties(-44,b'foreign'),4)
-        o.update('d',properties(-42),5)
-        self.assertEqual(o.meter.level(6),0)
-        o.update('d',properties(-90,BEACON),7)
+        self.assertEqual(o.meter.level(3),0)
+        o.update('d',properties(-46, BEACON),4)
+        self.assertGreater(o.meter.level(4),0)
+        o.update('d',properties(-44),12)
+        self.assertEqual(o.meter.level(12),0)
+        self.assertEqual(o.meter.count,1)
+        o.update('d',properties(-45,BEACON),14)
+        o.update('d',properties(-44,b'foreign'),14.1)
+        o.update('d',properties(-42),14.2)
+        self.assertEqual(o.meter.count,2)
+        o.update('d',properties(-90,BEACON),16)
         o.remove('d')
-        o.update('d',properties(-44),9)
-        self.assertEqual(o.meter.level(11),0)
+        o.update('d',properties(-44),16.4)
+        self.assertEqual(o.meter.count,3)
+        self.assertEqual(o.meter.level(23),0)
+    def test_delayed_identical_advertisements_and_loss(self):
+        o=Observations()
+        o.update('d',properties(-72,BEACON),0)
+        for t in (5,10,15):
+            self.assertGreater(o.meter.level(t-.1),0)
+            o.update('d',properties(payload=BEACON),t)
+        self.assertEqual(o.meter.count,4)
+        self.assertGreater(o.meter.level(21.9),0)
+        self.assertEqual(o.meter.level(22),0)
+        # Reacquire from two live split updates, never a stale sample.
+        o.update('d',properties(payload=BEACON),23)
+        self.assertEqual(o.meter.level(23),0)
+        o.update('d',properties(-32),23.1)
+        self.assertEqual(o.meter.level(23.1),13)
     def test_split(self):
         o=Observations()
         o.update('d',properties(-90),1)
@@ -75,8 +95,18 @@ class Cases(unittest.TestCase):
         o.update('d',properties(payload=BEACON),1.2)
         self.assertEqual(o.meter.level(1.3),1)
         o.update('d',{},2,invalid=['ManufacturerData'])
-        o.update('d',properties(-25),5)
-        self.assertEqual(o.meter.level(5.5),0)
+        o.update('d',properties(-25),2.1)
+        self.assertEqual(o.meter.level(8.5),0)
+    def test_uuid_only_never_matches(self):
+        o=Observations()
+        for i in range(10):
+            o.update('x',properties(-34,BEACON[:19]+bytes([31])+BEACON[20:]),i)
+        self.assertEqual(o.meter.count,0)
+    def test_bad_rssi(self):
+        o=Observations()
+        for i in (0,-127,127):
+            o.update('d',properties(i,BEACON),1)
+        self.assertEqual(o.meter.count,0)
 
 class RPC(unittest.IsolatedAsyncioTestCase):
     async def test_real_socket(self):
@@ -87,7 +117,7 @@ class RPC(unittest.IsolatedAsyncioTestCase):
                 while block:= await reader.read(1024):
                     unpack.feed(block)
                     for tag,seq,name,params in unpack:
-                        self.assertEqual((tag,name),(0,'zonaMeter'))
+                        self.assertEqual((tag,name),(0,'zonaMeter13'))
                         reply=rx.msgpack.packb([1,seq,None,7]) if params[0]!=14 else rx.msgpack.packb([1,seq,[2,'offline'],None])
                         writer.write(reply[:2]);await writer.drain();await asyncio.sleep(.002)
                         writer.write(reply[2:]);await writer.drain()
@@ -98,6 +128,8 @@ class RPC(unittest.IsolatedAsyncioTestCase):
                 for n in range(14):
                     self.assertEqual(await asyncio.wait_for(link.exchange(n),2),7)
                 with self.assertRaises(ValueError): await link.exchange(14)
+                with self.assertRaises(ValueError): await link.exchange(rx.HELLO)
+                with self.assertRaises(ValueError): await link.exchange(rx.ACCEPT_HALT)
                 link.close()
                 self.assertEqual(await link.exchange(5),7)
                 link.close()
