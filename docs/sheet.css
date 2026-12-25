@@ -49,6 +49,8 @@ time{font:500 15px/1.75 var(--type);color:var(--ink2)}
 .order{border-left:3px solid var(--rust);padding:0 0 0 18px}
 .order strong{font-size:20px;color:var(--rust)}
 .order p{margin:5px 0}
+.order .crew{display:flex;flex-wrap:wrap;gap:4px 26px;margin-top:12px;color:var(--ink2);font:500 16px/1.35 var(--sans)}
+.order .crew span{white-space:nowrap}
 footer{border-top:1px solid var(--rule);margin-top:32px;padding-top:13px;font-size:12px;color:var(--ink2)}
 a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
 a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
